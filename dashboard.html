@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Airflow DAG Dashboard</title>
+    <style>
+        body { font-family: Arial; margin: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h2 { color: #333; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; border: 1px solid #ddd; text-align: left; }
+        th { background: #017cee; color: white; }
+        tr:hover { background: #f9f9f9; }
+        .ok { color: green; font-weight: bold; }
+        .err { color: red; font-weight: bold; }
+        #search { margin-bottom: 10px; padding: 8px; width: 300px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 8px 16px; background: #017cee; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px; }
+        button:hover { background: #0056b3; }
+        .timestamp { color: #666; font-size: 0.9em; margin-top: 10px; }
+        .loading { text-align: center; padding: 20px; color: #666; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>📊 Airflow DAG Dashboard</h2>
+    <input id="search" placeholder="Search DAG..." onkeyup="filterTable()" />
+    <button onclick="loadData()">Refresh</button>
+    <div class="timestamp" id="timestamp">Loading...</div>
+    
+    <table id="dagTable">
+        <thead>
+            <tr>
+                <th>DAG ID</th>
+                <th>Paused</th>
+                <th>Runs</th>
+                <th>Last Run</th>
+                <th>Success</th>
+                <th>Failed</th>
+            </tr>
+        </thead>
+        <tbody id="tbody">
+            <tr><td colspan="6" class="loading">Loading data...</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    async function loadData() {
+        try {
+            const auth = btoa('airflow:airflow');
+            const res = await fetch("http://localhost:8080/api/v2/dags", {
+                headers: {
+                    'Authorization': 'Basic ' + auth
+                },
+                credentials: 'include'
+            });
+            
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}: ${res.statusText}`);
+            }
+            
+            const data = await res.json();
+            const tbody = document.getElementById("tbody");
+            tbody.innerHTML = "";
+            
+            if (data.dags && data.dags.length > 0) {
+                for (const dag of data.dags) {
+                    const runsRes = await fetch(`http://localhost:8080/api/v2/dags/${dag.dag_id}/dagRuns`, {
+                        headers: { 'Authorization': 'Basic ' + auth },
+                        credentials: 'include'
+                    });
+                    
+                    let success = 0, failed = 0;
+                    if (runsRes.ok) {
+                        const runsData = await runsRes.json();
+                        if (runsData.dag_runs) {
+                            success = runsData.dag_runs.filter(r => r.state === 'success').length;
+                            failed = runsData.dag_runs.filter(r => r.state === 'failed').length;
+                        }
+                    }
+                    
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+                        <td>${dag.dag_id}</td>
+                        <td>${dag.is_paused ? "Yes" : "No"}</td>
+                        <td>${dag.dag_run_count || 0}</td>
+                        <td>${dag.last_run_date ? new Date(dag.last_run_date).toLocaleString() : '-'}</td>
+                        <td class="ok">${success}</td>
+                        <td class="err">${failed}</td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            } else {
+                tbody.innerHTML = '<tr><td colspan="6" class="loading">No DAGs found</td></tr>';
+            }
+            
+            document.getElementById("timestamp").textContent = 
+                "Last updated: " + new Date().toLocaleString();
+        } catch (error) {
+            console.error('Error:', error);
+            document.getElementById("tbody").innerHTML = 
+                '<tr><td colspan="6" class="loading">Error: ' + error.message + '</td></tr>';
+        }
+    }
+    
+    function filterTable() {
+        const filter = document.getElementById("search").value.toLowerCase();
+        const table = document.getElementById("dagTable");
+        const rows = table.getElementsByTagName("tr");
+        
+        for (let i = 1; i < rows.length; i++) {
+            const dagId = rows[i].getElementsByTagName("td")[0];
+            if (dagId) {
+                const txtValue = dagId.textContent || dagId.innerText;
+                rows[i].style.display = txtValue.toLowerCase().includes(filter) ? "" : "none";
+            }
+        }
+    }
+    
+    // Load data on page load
+    loadData();
+    
+    // Auto-refresh every 30 seconds
+    setInterval(loadData, 30000);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,2 @@
+{"timestamp":"2025-11-25T17:30:06.599013Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/dag_using_BashOperator.py","logger":"airflow.models.dagbag.DagBag","filename":"dagbag.py","lineno":593}
+{"timestamp":"2025-11-25T17:30:06.617384Z","level":"warning","event":"The `airflow.operators.bash.BashOperator` attribute is deprecated. Please use `'airflow.providers.standard.operators.bash.BashOperator'`.","category":"DeprecatedImportWarning","filename":"/opt/airflow/dags/dag_using_BashOperator.py","lineno":4,"logger":"py.warnings"}

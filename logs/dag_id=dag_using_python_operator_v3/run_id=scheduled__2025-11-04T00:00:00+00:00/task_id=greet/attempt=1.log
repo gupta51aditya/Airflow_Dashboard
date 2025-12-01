@@ -1,0 +1,4 @@
+{"timestamp":"2025-11-04T00:08:27.766991Z","level":"info","event":"DAG bundles loaded: dags-folder","logger":"airflow.dag_processing.bundles.manager.DagBundlesManager","filename":"manager.py","lineno":179}
+{"timestamp":"2025-11-04T00:08:27.767364Z","level":"info","event":"Filling up the DagBag from /opt/airflow/dags/dag_using_PythonOperator.py","logger":"airflow.models.dagbag.DagBag","filename":"dagbag.py","lineno":593}
+{"timestamp":"2025-11-04T00:08:27.799467Z","level":"info","event":"Hello! greetings of the day, My name is Aditya Gupta my age is 21","logger":"task.stdout"}
+{"timestamp":"2025-11-04T00:08:27.799479Z","level":"info","event":"Done. Returned value was: None","logger":"airflow.task.operators.airflow.providers.standard.operators.python.PythonOperator","filename":"python.py","lineno":218}

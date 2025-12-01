@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Airflow DAG Dashboard</title>
+    <style>
+        body { font-family: Arial; margin: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 8px; border: 1px solid #ddd; }
+        th { background: #f4f4f4; }
+        .ok { color: green; }
+        .err { color: red; }
+        #search { margin-bottom: 10px; padding: 6px; width: 250px; }
+    </style>
+</head>
+<body>
+
+<h2>📊 Airflow DAG Dashboard</h2>
+
+<input id="search" placeholder="Search DAG..." />
+<button onclick="loadData()">Refresh</button>
+
+<table>
+    <thead>
+        <tr>
+            <th>DAG ID</th>
+            <th>Paused</th>
+            <th>Runs</th>
+            <th>Last Run</th>
+            <th>Success</th>
+            <th>Failed</th>
+        </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+</table>
+
+
+<script>
+    async function loadData() {
+        const res = await fetch("/api/v2/custom-dashboard/summary");
+        const data = await res.json();
+
+        const filter = document.getElementById("search").value.toLowerCase();
+        const tbody = document.getElementById("tbody");
+        tbody.innerHTML = "";
+
+        data
+          .filter(x => x.dag_id.toLowerCase().includes(filter))
+          .forEach(x => {
+              const tr = document.createElement("tr");
+              tr.innerHTML = `
+                  <td>${x.dag_id}</td>
+                  <td>${x.is_paused ? "Yes" : "No"}</td>
+                  <td>${x.run_count}</td>
+                  <td>${x.last_run_at || "-"}</td>
+                  <td class="ok">${x.success_count}</td>
+                  <td class="err">${x.failed_count}</td>
+              `;
+              tbody.appendChild(tr);
+          });
+    }
+
+    loadData();
+</script>
+
+</body>
+</html>
